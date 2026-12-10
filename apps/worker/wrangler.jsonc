@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "media-ops-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-10",
+  "kv_namespaces": [
+    {
+      // Shared with apps/admin. Replace with the ID from `wrangler kv namespace create TENANTS`.
+      "binding": "TENANTS",
+      "id": "PLACEHOLDER_KV_ID",
+    },
+  ],
+  "vars": {
+    // Comma-separated origins allowed to call /api/*. Use "*" (or leave empty) to allow any.
+    "ALLOWED_ORIGINS": "",
+  },
+}

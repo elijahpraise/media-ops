@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local dev (gitignored). In production set these as Worker secrets:
+#   wrangler secret put ADMIN_PASSWORD
+#   wrangler secret put SESSION_SECRET
+# or in the dashboard: Worker -> Settings -> Variables and Secrets (type: Secret).
+ADMIN_PASSWORD=change-me
+# Generate with: openssl rand -hex 32
+SESSION_SECRET=change-me-too
+# Optional: comma-separated allow-list. When set, login asks for an email too and only these can sign in.
+# ADMIN_EMAILS=you@example.com,ops@example.com

@@ -1,0 +1,16 @@
+{
+  "name": "media-ops",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev:worker": "npm run dev -w media-ops-worker",
+    "dev:admin": "npm run dev -w media-ops-admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test -w media-ops-worker",
+    "lint": "npm run lint -w media-ops-admin",
+    "build:admin": "npm run build -w media-ops-admin",
+    "deploy:worker": "npm run deploy -w media-ops-worker",
+    "deploy:admin": "npm run deploy -w media-ops-admin"
+  }
+}
