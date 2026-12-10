@@ -7,7 +7,7 @@
     {
       // Shared with apps/admin. Replace with the ID from `wrangler kv namespace create TENANTS`.
       "binding": "TENANTS",
-      "id": "PLACEHOLDER_KV_ID",
+      "id": "d3e89b770aa748269e4271c1ae78720b",
     },
   ],
   "vars": {

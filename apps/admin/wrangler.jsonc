@@ -9,14 +9,14 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "kv_namespaces": [
     // Same namespace the signing worker reads from.
-    { "binding": "TENANTS", "id": "PLACEHOLDER_KV_ID" }
+    { "binding": "TENANTS", "id": "d3e89b770aa748269e4271c1ae78720b" },
   ],
   "vars": {
     // Public base URL of media-ops-worker, shown in the Developer Guide.
-    "WORKER_URL": "https://media-ops-worker.YOUR-SUBDOMAIN.workers.dev",
+    "WORKER_URL": "https://media-ops-worker.elijahpraise21.workers.dev",
     // Optional: Cloudflare Access. If both are set, Access is used instead of the password login.
     // Otherwise auth uses the ADMIN_PASSWORD and SESSION_SECRET *secrets* (not stored here).
     "CF_ACCESS_TEAM_DOMAIN": "",
-    "CF_ACCESS_AUD": ""
-  }
+    "CF_ACCESS_AUD": "",
+  },
 }
