@@ -1,7 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
 import type { User } from "@/lib/access";
-import { workerHost } from "@/lib/kv";
 
 export const SIDEBAR_COOKIE = "media_ops_sidebar";
 
@@ -11,7 +10,6 @@ export async function shellProps(user: User) {
     email: user.email,
     method: user.method,
     expiresAt: user.expiresAt,
-    workerHost: workerHost(),
     defaultCollapsed: (await cookies()).get(SIDEBAR_COOKIE)?.value === "1",
   };
 }

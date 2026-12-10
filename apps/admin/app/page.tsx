@@ -32,7 +32,7 @@ export default async function Page() {
   const user = await requireUser();
   return (
     <AppShell {...(await shellProps(user))}>
-      <div className="mx-auto max-w-6xl px-4 pb-6 md:px-8 md:py-10">
+      <div className="mx-auto max-w-7xl px-4 pb-6 md:px-8 md:py-6">
         <Suspense
           fallback={
             <>
