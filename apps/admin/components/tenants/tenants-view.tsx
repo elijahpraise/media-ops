@@ -1,22 +1,34 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { FirstRun, NoResults, PageHeader } from "@/components/tenants/tenant-states";
-import { ArrowDownUp, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CircleDashed, Copy, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { FirstRun, NoResults, PageHeader, TableFooter, th } from "@/components/tenants/tenant-states";
+import { ArrowDownAZ, ArrowDownZA, Check, ChevronDown, Copy, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CopyButton } from "@/components/copy-button";
 import { TenantSheet } from "@/components/tenants/tenant-sheet";
 import { DeleteTenantDialog } from "@/components/tenants/delete-tenant-dialog";
-import type { Tenant, TenantStatus } from "@/lib/tenants";
+import type { Tenant } from "@/lib/tenants";
+import { StatusBadge } from "@/components/status-badge";
+import { Kbd } from "@/components/ui/kbd";
+import { CloudMark } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 8;
+
+function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    (cb) => { const m = window.matchMedia(query); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); },
+    () => window.matchMedia(query).matches,
+    () => true,
+  );
+}
 
 type SortKey = "cloudName" | "companyId";
 type Sort = { key: SortKey; dir: "asc" | "desc" };
@@ -36,35 +48,15 @@ const hostOf = (url: string) => {
   try { return new URL(url).host; } catch { return url; }
 };
 
-const STATUS: Record<TenantStatus, { label: string; icon: typeof CircleCheck; cls: string }> = {
-  verified: { label: "Verified", icon: CircleCheck, cls: "bg-success-soft text-success" },
-  unchecked: { label: "Unchecked", icon: CircleDashed, cls: "border border-border bg-muted text-muted-foreground" },
-  failing: { label: "Failing", icon: CircleAlert, cls: "bg-destructive-soft text-destructive" },
-};
-
-function StatusBadge({ status }: { status: TenantStatus }) {
-  const { label, icon: Icon, cls } = STATUS[status];
-  return (
-    <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-medium", cls)}>
-      <Icon className="size-3" />
-      {label}
-    </span>
-  );
-}
-
-function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm border bg-muted px-1.5 font-mono text-2xs text-muted-foreground">{children}</kbd>;
-}
-
 function copyId(t: Tenant) {
   navigator.clipboard.writeText(t.companyId);
-  toast.success("Company ID copied", { description: shortId(t.companyId) });
+  toast.success("Company ID copied", { description: t.companyId, classNames: { description: "font-mono! text-xs!" } });
 }
 
 function RowMenu({ t, onEdit, onDelete }: { t: Tenant; onEdit: () => void; onDelete: () => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label={`Actions for ${t.cloudName}`}>
+      <DropdownMenuTrigger className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "rounded-control [&_svg]:size-4")} aria-label={`Actions for ${t.cloudName}`}>
         <MoreHorizontal />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-50">
@@ -79,20 +71,25 @@ function RowMenu({ t, onEdit, onDelete }: { t: Tenant; onEdit: () => void; onDel
 
 function MobileRowActions({ t, onEdit, onDelete }: { t: Tenant; onEdit: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
-  const item = "flex h-11 w-full items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent";
+  const item = "flex h-13 w-full items-center gap-3 rounded-control px-3 text-left text-md font-medium hover:bg-accent [&_svg]:size-5 [&_svg]:text-muted-foreground";
   return (
     <>
-      <Button variant="ghost" size="icon" aria-label={`Actions for ${t.cloudName}`} onClick={() => setOpen(true)}><MoreHorizontal /></Button>
+      <Button variant="ghost" size="icon-lg" aria-label={`Actions for ${t.cloudName}`} onClick={() => setOpen(true)}><MoreHorizontal className="size-5" /></Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" showCloseButton={false} className="gap-0 rounded-t-xl p-3 pb-6">
-          <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-border-strong" />
-          <div className="px-2 pb-2">
-            <SheetTitle className="text-base">{t.cloudName}</SheetTitle>
-            <SheetDescription className="font-mono text-2xs">{t.companyId}</SheetDescription>
+        <SheetContent side="bottom" showCloseButton={false} className="gap-1 rounded-t-overlay border-t px-4 pt-2 pb-6">
+          <div className="flex justify-center pb-2"><div className="h-1 w-9 rounded-full bg-border-strong" /></div>
+          <div className="flex items-center gap-2 px-1 pt-1 pb-3">
+            <CloudMark name={t.cloudName} className="size-8 rounded-control text-base" />
+            <div className="min-w-0 flex-1">
+              <SheetTitle className="truncate text-md leading-tight font-semibold">{t.cloudName}</SheetTitle>
+              <SheetDescription className="mt-0.5 font-mono text-xs text-muted-foreground">{shortId(t.companyId)}</SheetDescription>
+            </div>
+            <StatusBadge status={t.status} />
           </div>
-          <button className={item} onClick={() => { setOpen(false); onEdit(); }}><Pencil className="size-4 text-muted-foreground" /> Edit tenant</button>
-          <button className={item} onClick={() => { copyId(t); setOpen(false); }}><Copy className="size-4 text-muted-foreground" /> Copy Company ID</button>
-          <button className={cn(item, "text-destructive")} onClick={() => { setOpen(false); onDelete(); }}><Trash2 className="size-4" /> Delete…</button>
+          <button className={item} onClick={() => { setOpen(false); onEdit(); }}><Pencil /> Edit tenant</button>
+          <button className={item} onClick={() => { copyId(t); setOpen(false); }}><Copy /> Copy Company ID</button>
+          <Separator />
+          <button className={cn(item, "text-destructive-text [&_svg]:text-destructive-text hover:bg-destructive-soft")} onClick={() => { setOpen(false); onDelete(); }}><Trash2 /> Delete…</button>
         </SheetContent>
       </Sheet>
     </>
@@ -108,6 +105,7 @@ export function TenantsView({ tenants }: { tenants: Tenant[] }) {
   const [sheet, setSheet] = useState<{ open: boolean; tenant: Tenant | null; n: number }>({ open: false, tenant: null, n: 0 });
   const [toDelete, setToDelete] = useState<Tenant | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const isDesktop = useMediaQuery("(min-width: 768px)");
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -150,7 +148,7 @@ export function TenantsView({ tenants }: { tenants: Tenant[] }) {
 
   const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
   const ariaSort = (key: SortKey) => (sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none");
-  const th = "h-row-head px-4 text-2xs font-medium tracking-caps text-subtle-foreground uppercase";
+  const SortIcon = sort.dir === "asc" ? ArrowDownAZ : ArrowDownZA;
 
   return (
     <>
@@ -160,24 +158,30 @@ export function TenantsView({ tenants }: { tenants: Tenant[] }) {
         <FirstRun onAdd={openAdd} />
       ) : (
         <>
-          <div className="mb-3 flex items-center gap-3">
-            <div className="relative w-full md:max-w-[380px]">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-subtle-foreground" />
+          <div className="mb-3 flex items-center gap-2 md:mb-5 md:gap-3">
+            <div className="relative min-w-0 flex-1 md:w-[360px] md:flex-none">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 ref={searchRef}
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setPage(0); setFocused(-1); setMobileLimit(PAGE_SIZE); }}
-                placeholder="Search by Company ID or cloud name"
+                placeholder={isDesktop ? "Search by Company ID or cloud name" : "Search tenants"}
                 aria-label="Search tenants"
-                className="h-control pr-9 pl-8"
+                className="h-control-mobile pl-9 text-sm md:h-control md:pr-9"
               />
-              <span className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 md:block"><Kbd>/</Kbd></span>
+              <span className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 md:block"><Kbd className="h-5 min-w-4 px-1">/</Kbd></span>
             </div>
             <DropdownMenu>
-              <DropdownMenuTrigger className={cn(buttonVariants({ variant: "outline" }), "ml-auto h-control gap-2 px-3 max-md:w-10 max-md:px-0 max-md:justify-center")} aria-label={`Sort: ${sortLabel(sort)}`}>
-                <ArrowDownUp className="size-3.5" /> <span className="max-md:hidden">{sortLabel(sort)}</span>
+              <DropdownMenuTrigger
+                className={cn(buttonVariants({ variant: "outline" }), "ml-auto gap-2 pr-2 pl-3 font-normal max-md:size-control-mobile max-md:justify-center max-md:p-0")}
+                aria-label={`Sort: ${sortLabel(sort)}`}
+              >
+                <SortIcon className="size-4 md:text-muted-foreground" />
+                <span className="text-sm text-muted-foreground max-md:hidden">Sort</span>
+                <span className="text-sm font-medium max-md:hidden">{sortLabel(sort)}</span>
+                <ChevronDown className="size-3.5 text-muted-foreground max-md:hidden" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-44">
+              <DropdownMenuContent align="end" className="min-w-48">
                 {SORTS.map(({ sort: s, label }) => (
                   <DropdownMenuItem key={label} onClick={() => { setSort(s); setPage(0); setMobileLimit(PAGE_SIZE); }}>
                     {label}
@@ -189,26 +193,23 @@ export function TenantsView({ tenants }: { tenants: Tenant[] }) {
           </div>
 
           {rows.length === 0 ? (
-            <>
-              <NoResults query={query.trim()} onClear={() => setQuery("")} onAdd={openAdd} />
-              <p className="mt-3 text-right text-xs text-subtle-foreground tabular">0 of {tenants.length} tenant{tenants.length === 1 ? "" : "s"}</p>
-            </>
+            <NoResults query={query.trim()} total={tenants.length} onClear={() => setQuery("")} onAdd={openAdd} />
           ) : (
             <>
-              <div className="hidden overflow-x-auto rounded-lg border lg:block">
+              <div className="hidden overflow-hidden rounded-card border lg:block">
                 <Table>
                   <TableHeader className="bg-card">
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead aria-sort={ariaSort("companyId")} className={cn(th, "w-[200px]")}>
-                        <button className="uppercase" onClick={() => toggleSort("companyId")}>Company ID</button>
+                    <TableRow className="border-0 hover:bg-transparent">
+                      <TableHead aria-sort={ariaSort("companyId")} className={cn(th, "w-[214px] pl-4")}>
+                        <button className="uppercase hover:text-foreground" onClick={() => toggleSort("companyId")}>Company ID</button>
                       </TableHead>
-                      <TableHead aria-sort={ariaSort("cloudName")} className={cn(th, "w-[170px]")}>
-                        <button className="uppercase" onClick={() => toggleSort("cloudName")}>Cloud name</button>
+                      <TableHead aria-sort={ariaSort("cloudName")} className={th}>
+                        <button className="uppercase hover:text-foreground" onClick={() => toggleSort("cloudName")}>Cloud name</button>
                       </TableHead>
-                      <TableHead className={cn(th, "hidden w-[130px] xl:table-cell")}>API key</TableHead>
-                      <TableHead className={th}>Backend URL</TableHead>
-                      <TableHead className={cn(th, "w-[130px]")}>Status</TableHead>
-                      <TableHead className={cn(th, "w-14 px-2")}><span className="sr-only">Actions</span></TableHead>
+                      <TableHead className={cn(th, "hidden w-[166px] xl:table-cell")}>API key</TableHead>
+                      <TableHead className={cn(th, "w-[256px]")}>Backend URL</TableHead>
+                      <TableHead className={cn(th, "w-[146px]")}>Status</TableHead>
+                      <TableHead className={cn(th, "w-[52px] pr-4")}><span className="sr-only">Actions</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -217,74 +218,73 @@ export function TenantsView({ tenants }: { tenants: Tenant[] }) {
                         key={t.companyId}
                         data-focused={i === focused}
                         onClick={() => setFocused(i)}
-                        className="h-row hover:bg-card data-[focused=true]:bg-card data-[focused=true]:ring-2 data-[focused=true]:ring-primary data-[focused=true]:ring-inset"
+                        className="h-row border-0 border-t bg-background data-[focused=true]:bg-accent data-[focused=true]:shadow-[inset_0_0_0_2px_var(--ring)]"
                       >
-                        <TableCell className="px-4">
+                        <TableCell className="py-0 pr-2 pl-4">
                           <div className="flex items-center gap-1">
                             <Tooltip>
-                              <TooltipTrigger render={<code className="font-mono text-xs">{shortId(t.companyId)}</code>} />
+                              <TooltipTrigger render={<code className="font-mono text-xs text-muted-foreground">{shortId(t.companyId)}</code>} />
                               <TooltipContent>{t.companyId}</TooltipContent>
                             </Tooltip>
-                            <CopyButton value={t.companyId} label="Copy company ID" toastTitle="Company ID copied" />
+                            <CopyButton value={t.companyId} label="Copy company ID" toastTitle="Company ID copied" toastShowsValue />
                           </div>
                         </TableCell>
-                        <TableCell className="px-4 text-sm font-medium">{t.cloudName}</TableCell>
-                        <TableCell className="hidden px-4 xl:table-cell"><code className="font-mono text-xs text-muted-foreground">{maskKey(t.apiKey)}</code></TableCell>
-                        <TableCell className="max-w-0 px-4">
+                        <TableCell className="max-w-0 px-2 py-0">
+                          <div className="flex items-center gap-2">
+                            <CloudMark name={t.cloudName} />
+                            <span className="truncate text-base font-medium">{t.cloudName}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden px-2 py-0 xl:table-cell"><code className="font-mono text-xs text-muted-foreground">{maskKey(t.apiKey)}</code></TableCell>
+                        <TableCell className="max-w-0 px-2 py-0">
                           <Tooltip>
                             <TooltipTrigger render={<span className="block truncate text-sm text-muted-foreground">{hostOf(t.backendUrl)}</span>} />
                             <TooltipContent>{t.backendUrl}</TooltipContent>
                           </Tooltip>
                         </TableCell>
-                        <TableCell className="px-4"><StatusBadge status={t.status} /></TableCell>
-                        <TableCell className="px-2"><RowMenu t={t} onEdit={() => openEdit(t)} onDelete={() => setToDelete(t)} /></TableCell>
+                        <TableCell className="px-2 py-0"><StatusBadge status={t.status} /></TableCell>
+                        <TableCell className="py-0 pr-4 pl-2"><RowMenu t={t} onEdit={() => openEdit(t)} onDelete={() => setToDelete(t)} /></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
+                <TableFooter
+                  count={`${safePage * PAGE_SIZE + pageRows.length} of ${rows.length} tenant${rows.length === 1 ? "" : "s"}`}
+                  page={{
+                    canPrev: safePage > 0,
+                    canNext: safePage < pageCount - 1,
+                    onPrev: () => { setPage(safePage - 1); setFocused(-1); },
+                    onNext: () => { setPage(safePage + 1); setFocused(-1); },
+                  }}
+                />
               </div>
 
-              <ul className="space-y-2 lg:hidden">
+              <ul className="space-y-3 lg:hidden">
                 {rows.slice(0, mobileLimit).map((t) => (
-                  <li key={t.companyId} className="rounded-lg border bg-card py-3 pr-2 pl-3.5">
+                  <li key={t.companyId} className="flex flex-col gap-2 rounded-card border bg-card pt-3 pr-2 pb-4 pl-4">
                     <div className="flex items-center gap-2">
-                      <p className="min-w-0 flex-1 truncate text-sm font-medium">{t.cloudName}</p>
+                      <CloudMark name={t.cloudName} className="size-7 text-sm" />
+                      <p className="min-w-0 flex-1 truncate text-md leading-tight font-semibold">{t.cloudName}</p>
                       <StatusBadge status={t.status} />
                       <MobileRowActions t={t} onEdit={() => openEdit(t)} onDelete={() => setToDelete(t)} />
                     </div>
-                    <div className="-mt-1 flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       <code className="font-mono text-xs text-muted-foreground">{shortId(t.companyId)}</code>
-                      <CopyButton value={t.companyId} label="Copy company ID" toastTitle="Company ID copied" />
+                      <CopyButton value={t.companyId} label="Copy company ID" toastTitle="Company ID copied" toastShowsValue className="size-11" />
                     </div>
-                    <p className="mt-1 flex items-center gap-2 pr-1 text-xs text-muted-foreground">
+                    <p className="flex min-w-0 items-center text-sm leading-4 text-muted-foreground">
                       <span className="truncate">{hostOf(t.backendUrl)}</span>
-                      <span aria-hidden>·</span>
-                      <code className="font-mono">{maskKey(t.apiKey)}</code>
+                      <span aria-hidden className="px-1">·</span>
+                      <code className="shrink-0 font-mono text-xs">{maskKey(t.apiKey)}</code>
                     </p>
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-center text-xs text-subtle-foreground tabular lg:hidden">
-                {Math.min(mobileLimit, rows.length)} of {rows.length}
-                {mobileLimit < rows.length && (
-                  <> · <button className="font-medium text-primary hover:underline" onClick={() => setMobileLimit((n) => n + PAGE_SIZE)}>Load more</button></>
-                )}
-              </p>
-
-              <footer className="mt-3 hidden items-center gap-4 lg:flex">
-                <div className="hidden items-center gap-4 text-xs text-subtle-foreground lg:flex">
-                  {[["↑↓", "Move"], ["↵", "Edit"], ["C", "Copy ID"], ["⌫", "Delete"], ["/", "Search"]].map(([k, label]) => (
-                    <span key={label} className="inline-flex items-center gap-1.5"><Kbd>{k}</Kbd>{label}</span>
-                  ))}
-                </div>
-                <span className="ml-auto text-xs text-subtle-foreground tabular">
-                  {pageRows.length} of {rows.length} tenant{rows.length === 1 ? "" : "s"}
-                </span>
-                <div className="flex gap-1">
-                  <Button variant="outline" size="icon" aria-label="Previous page" disabled={safePage === 0} onClick={() => { setPage(safePage - 1); setFocused(-1); }}><ChevronLeft /></Button>
-                  <Button variant="outline" size="icon" aria-label="Next page" disabled={safePage >= pageCount - 1} onClick={() => { setPage(safePage + 1); setFocused(-1); }}><ChevronRight /></Button>
-                </div>
-              </footer>
+              {mobileLimit < rows.length && (
+                <p className="mt-3 text-center text-xs text-muted-foreground tabular lg:hidden">
+                  {mobileLimit} of {rows.length} · <button className="font-medium text-primary-soft-foreground hover:underline" onClick={() => setMobileLimit((n) => n + PAGE_SIZE)}>Load more</button>
+                </p>
+              )}
             </>
           )}
         </>

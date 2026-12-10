@@ -2,126 +2,127 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark-first: next-themes with attribute="class", defaultTheme="dark" */
+/*
+ * Design tokens: mirror the variables in media-ops-design-system.pen.
+ * shadcn names are kept so primitives keep working; the design name is noted next to each.
+ * Dark-first: next-themes with attribute="class", defaultTheme="dark".
+ */
 @custom-variant dark (&:is(.dark *));
 
 /* ───────────── Light ───────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #09090b;
+  --background: #ffffff;           /* bg */
+  --foreground: #18181b;           /* text */
 
-  --card: #fafafa;               /* sheets, dialogs, table header, code blocks */
-  --card-foreground: #09090b;
-  --popover: #f4f4f5;            /* menus, toasts */
-  --popover-foreground: #09090b;
+  --card: #f8f8f7;                 /* surface: sheets, dialogs, table header, menus */
+  --card-foreground: #18181b;
+  --popover: #f8f8f7;              /* surface */
+  --popover-foreground: #18181b;
 
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #2563eb14;     /* auto-filled values, info callout, avatar */
-  --primary-soft-foreground: #1e40af;
+  --primary: #4f46e5;              /* primary */
+  --primary-foreground: #ffffff;   /* on-primary */
+  --primary-hover: #4338ca;        /* primary-hover */
+  --primary-soft: #4f46e51f;       /* primary-soft */
+  --primary-soft-foreground: #4f46e5; /* primary-text */
+  --primary-border: #4f46e540;     /* primary-border */
+  --on-primary-soft: #ffffff26;    /* on-primary-soft: inset ring on primary buttons */
 
-  --secondary: #f4f4f5;
-  --secondary-foreground: #09090b;
-  --muted: #f4f4f5;
-  --muted-foreground: #52525b;   /* body-secondary (text-2) */
-  --subtle-foreground: #71717a;  /* helper, meta, table head (text-3), ~4.8:1 on white */
-  --accent: #f4f4f5;             /* hover / active nav */
-  --accent-foreground: #09090b;
+  --secondary: #f4f4f3;            /* subtle */
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f3;                /* subtle: count pills, code chips, disabled fields */
+  --muted-foreground: #52525b;     /* muted */
+  --subtle-foreground: #52525b;    /* muted (the design has a single secondary text colour) */
+  --accent: #f1f0ef;               /* hover */
+  --accent-foreground: #18181b;
 
-  --destructive: #dc2626;
+  --destructive: #dc2626;          /* error */
   --destructive-foreground: #ffffff;
-  --destructive-soft: #dc262612;
-  --success: #15803d;            /* was #16a34a (~3.3:1); #15803d is ~5:1 */
-  --success-soft: #15803d14;
-  --warning: #b45309;            /* was #d97706 (~3.2:1); #b45309 is ~5:1 */
-  --warning-soft: #b4530914;
+  --destructive-hover: #b91c1c;    /* error-hover */
+  --destructive-text: #991b1b;     /* error-text */
+  --destructive-soft: #dc26261f;   /* error-soft */
+  --destructive-border: #dc262659; /* error-border */
+  --success: #16a34a;
+  --success-text: #166534;
+  --success-soft: #16a34a1f;
+  --success-border: #16a34a59;
+  --warning: #d97706;
+  --warning-text: #92400e;
+  --warning-soft: #d977061f;
 
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;      /* popovers, toasts, step numbers */
-  --input: #e4e4e7;
-  --ring: #2563eb;
+  --border: #e7e5e4;               /* border */
+  --border-strong: #d6d3d1;        /* border-strong: hover borders, key caps */
+  --input: #e7e5e4;
+  --ring: #4f46e5;                 /* focus-ring */
 
-  --sidebar: #fafafa;
-  --sidebar-foreground: #09090b;
-  --sidebar-primary: #2563eb;
+  --sidebar: #f8f8f7;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: #4f46e5;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f4f5;
-  --sidebar-accent-foreground: #09090b;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #2563eb;
+  --sidebar-accent: #f1f0ef;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e7e5e4;
+  --sidebar-ring: #4f46e5;
 
-  --overlay: rgb(0 0 0 / 0.45);
-  --shadow-color: rgb(0 0 0 / 0.12);
-
-  /* Code syntax */
-  --syn-keyword: #be185d;
-  --syn-string: #15803d;
-  --syn-function: #1d4ed8;
-  --syn-property: #a16207;
-  --syn-number: #c2410c;
-  --syn-comment: #71717a;
-  --syn-plain: #27272a;
-  --syn-auto: #1e40af;
+  --overlay: #18181b66;            /* scrim */
+  --shadow-color: #18181b14;       /* shadow */
 }
 
 /* ───────────── Dark (default) ───────────── */
 .dark {
-  --background: #0a0a0b;
-  --foreground: #fafafa;
+  --background: #111214;
+  --foreground: #f4f4f5;
 
-  --card: #111113;
-  --card-foreground: #fafafa;
-  --popover: #18181b;
-  --popover-foreground: #fafafa;
+  --card: #17181b;
+  --card-foreground: #f4f4f5;
+  --popover: #17181b;
+  --popover-foreground: #f4f4f5;
 
-  --primary: #2563eb;
+  --primary: #6063f0;
   --primary-foreground: #ffffff;
-  --primary-hover: #3b82f6;
-  --primary-soft: #2563eb26;
-  --primary-soft-foreground: #bfdbfe;
+  --primary-hover: #4f46e5;
+  --primary-soft: #6366f12e;
+  --primary-soft-foreground: #a5b4fc;
+  --primary-border: #6366f140;
+  --on-primary-soft: #ffffff26;
 
-  --secondary: #18181b;
-  --secondary-foreground: #fafafa;
-  --muted: #18181b;
+  --secondary: #1e1f23;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1e1f23;
   --muted-foreground: #a1a1aa;
-  --subtle-foreground: #8a8a93;  /* was #71717a (~4.1:1 on #0a0a0b); this is ~5.8:1 */
-  --accent: #18181b;
-  --accent-foreground: #fafafa;
+  --subtle-foreground: #a1a1aa;
+  --accent: #212227;
+  --accent-foreground: #f4f4f5;
 
-  --destructive: #ef4444;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --destructive-soft: #ef44441f;
-  --success: #22c55e;
-  --success-soft: #22c55e1f;
-  --warning: #f59e0b;
-  --warning-soft: #f59e0b1f;
+  --destructive-hover: #b91c1c;
+  --destructive-text: #f87171;
+  --destructive-soft: #dc26262e;
+  --destructive-border: #dc262659;
+  --success: #16a34a;
+  --success-text: #4ade80;
+  --success-soft: #16a34a2e;
+  --success-border: #16a34a59;
+  --warning: #d97706;
+  --warning-text: #fbbf24;
+  --warning-soft: #d977062e;
 
-  --border: #27272a;
-  --border-strong: #3f3f46;
-  --input: #27272a;
-  --ring: #2563eb;
+  --border: #2a2c31;
+  --border-strong: #3f4147;
+  --input: #2a2c31;
+  --ring: #818cf8;
 
-  --sidebar: #111113;
-  --sidebar-foreground: #fafafa;
-  --sidebar-primary: #2563eb;
+  --sidebar: #17181b;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #6063f0;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #18181b;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #27272a;
-  --sidebar-ring: #2563eb;
+  --sidebar-accent: #212227;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: #2a2c31;
+  --sidebar-ring: #818cf8;
 
-  --overlay: rgb(0 0 0 / 0.7);
-  --shadow-color: rgb(0 0 0 / 0.5);
-
-  --syn-keyword: #f472b6;
-  --syn-string: #86efac;
-  --syn-function: #93c5fd;
-  --syn-property: #fcd34d;
-  --syn-number: #fdba74;
-  --syn-comment: #8a8a93;
-  --syn-plain: #d4d4d8;
-  --syn-auto: #bfdbfe;
+  --overlay: #000000a6;
+  --shadow-color: #00000066;
 }
 
 /* ───────── Theme-dependent tokens → utilities ───────── */
@@ -137,6 +138,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-primary-border: var(--primary-border);
+  --color-on-primary-soft: var(--on-primary-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -146,10 +149,16 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-text: var(--destructive-text);
   --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-border: var(--destructive-border);
   --color-success: var(--success);
+  --color-success-text: var(--success-text);
   --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
   --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
   --color-warning-soft: var(--warning-soft);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
@@ -166,51 +175,73 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --color-syn-keyword: var(--syn-keyword);
-  --color-syn-string: var(--syn-string);
-  --color-syn-function: var(--syn-function);
-  --color-syn-property: var(--syn-property);
-  --color-syn-number: var(--syn-number);
-  --color-syn-comment: var(--syn-comment);
-  --color-syn-plain: var(--syn-plain);
-  --color-syn-auto: var(--syn-auto);
-
   /* next/font: Inter → --font-inter, JetBrains Mono → --font-jetbrains-mono */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 
-  --shadow-popover: 0 12px 32px var(--shadow-color);
-  --shadow-dialog: 0 16px 48px var(--shadow-color);
-  --shadow-sheet: -16px 0 48px var(--shadow-color);
+  /* Design: one shadow, blur 16, no offset. */
+  --shadow-popover: 0 0 16px var(--shadow-color);
+  --shadow-dialog: 0 0 16px var(--shadow-color);
+  --shadow-sheet: 0 0 16px var(--shadow-color);
 }
 
-/* ───────── Static scales ───────── */
-@theme {
-  --radius: 0.5rem;
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 14px;
+/* ───────── Theme-independent tokens (static: always emitted as CSS variables) ───────── */
+@theme static {
+  /* Code blocks stay dark in both themes (code-*). */
+  --color-code-bg: #111214;
+  --color-code-surface: #17181b;
+  --color-code-border: #2a2c31;
+  --color-code-control: #212227;
+  --color-code-control-border: #3f4147;
+  --color-code-text: #f4f4f5;
+  --color-code-muted: #a1a1aa;
+  --color-code-base: #d4d4d8;
+  --color-code-keyword: #a5b4fc;
+  --color-code-string: #a7c4a0;
+  --color-code-comment: #8b8b95;
+  --color-code-line-no: #8b8b95;
 
+  /* Tenant initial avatars (pastel-*), the same in both themes. */
+  --color-pastel-indigo-bg: #e0e7ff;  --color-pastel-indigo-fg: #3730a3;
+  --color-pastel-green-bg: #dcfce7;   --color-pastel-green-fg: #166534;
+  --color-pastel-orange-bg: #ffedd5;  --color-pastel-orange-fg: #9a3412;
+  --color-pastel-sky-bg: #e0f2fe;     --color-pastel-sky-fg: #075985;
+  --color-pastel-pink-bg: #fce7f3;    --color-pastel-pink-fg: #9d174d;
+  --color-pastel-amber-bg: #fef3c7;   --color-pastel-amber-fg: #854d0e;
+
+  /* Radii: design xs 4, sm 6, control/card 8, overlay 12, pill. */
+  --radius: 0.5rem;
+  --radius-xs: 2px;
+  --radius-sm: 4px;   /* design radius-xs */
+  --radius-md: 6px;   /* design radius-sm: key caps, code chips */
+  --radius-lg: 8px;   /* design radius-control / radius-card */
+  --radius-xl: 12px;  /* design radius-overlay */
+  --radius-2xl: 16px;
+  --radius-control: 8px;
+  --radius-card: 8px;
+  --radius-overlay: 12px;
+
+  /* Type: design text-xs 12, sm 13, base 14, md 16, lg 20, xl 28. */
   --text-2xs: 11px;  --text-2xs--line-height: 16px;
   --text-xs: 12px;   --text-xs--line-height: 16px;
   --text-sm: 13px;   --text-sm--line-height: 20px;
   --text-base: 14px; --text-base--line-height: 20px;
+  --text-md: 16px;   --text-md--line-height: 24px;
   --text-lg: 16px;   --text-lg--line-height: 24px;
   --text-xl: 20px;   --text-xl--line-height: 28px;
   --text-2xl: 24px;  --text-2xl--line-height: 32px;
   --text-3xl: 28px;  --text-3xl--line-height: 36px;
 
-  --tracking-tight: -0.016em;
-  --tracking-caps: 0.04em;
+  --tracking-tight: -0.016em;  /* ≈ -0.2px at 13–14px; headings use -0.2 / -0.4px */
+  --tracking-caps: 0.05em;
 
-  --spacing-control: 32px;
+  /* Sizes: control-h 36, control-h-mobile 44. */
+  --spacing-control: 36px;
   --spacing-control-lg: 36px;
-  --spacing-touch: 40px;
-  --spacing-row: 44px;
+  --spacing-control-mobile: 44px;
+  --spacing-touch: 44px;
+  --spacing-row: 52px;
   --spacing-row-head: 36px;
   --spacing-sidebar: 240px;
   --spacing-sidebar-collapsed: 56px;

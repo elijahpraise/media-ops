@@ -8,13 +8,13 @@ import { LOCK_MINUTES, MAX_ATTEMPTS, clearFailures, failureCount, recordFailure 
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, createSessionToken, safeEqual } from "@/lib/session";
 
 export type LoginState =
-  | { error: { title: string; body: string }; passwordError?: string; email?: string }
+  | { error: { title: string; body: string }; passwordError?: string; email?: string; locked?: boolean }
   | undefined;
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const { ADMIN_PASSWORD, SESSION_SECRET } = env();
   if (!ADMIN_PASSWORD || !SESSION_SECRET) {
-    return { error: { title: "Sign-in isn't set up", body: "Password login isn't configured on the server. Ask an admin." } };
+    return { error: { title: "Sign-in isn't set up.", body: "Password login isn't configured on the server. Ask an admin." } };
   }
 
   const h = await headers();
@@ -28,7 +28,8 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     console.warn(`[AUTH] login blocked | reason=locked | ip=${ip}`);
     return {
       email,
-      error: { title: "Too many attempts", body: `Sign-in is locked for ${LOCK_MINUTES} minutes after ${MAX_ATTEMPTS} failed attempts. Try again later.` },
+      locked: true,
+      error: { title: "Too many attempts.", body: `Sign-in is locked for ${LOCK_MINUTES} minutes. Try again later.` },
     };
   }
 
@@ -45,10 +46,11 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     const warn = n > 0 && left > 0 && left <= 2 ? ` ${left} attempt${left === 1 ? "" : "s"} left before a ${LOCK_MINUTES} min lock.` : "";
     return {
       email,
+      locked,
       passwordError: !locked ? "Password didn't match" : undefined,
       error: locked
-        ? { title: "Too many attempts", body: `Sign-in is locked for ${LOCK_MINUTES} minutes. Try again later.` }
-        : { title: emailMode ? "Incorrect email or password" : "Incorrect password", body: `Check your details and try again.${warn}` },
+        ? { title: "Too many attempts.", body: `Sign-in is locked for ${LOCK_MINUTES} minutes. Try again later.` }
+        : { title: emailMode ? "Incorrect email or password." : "Incorrect password.", body: `Check your details and try again.${warn}` },
     };
   }
 

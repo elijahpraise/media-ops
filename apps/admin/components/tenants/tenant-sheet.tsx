@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { AlertCircle, CheckCircle2, Database, ExternalLink, Loader2, Lock, X } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import { CircleAlert, CircleCheck, CircleX, Cloud, Database, EyeOff, Fingerprint, KeyRound, Link2, Loader2, Lock, Pencil, PlugZap, RefreshCw, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { CopyButton } from "@/components/copy-button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { saveTenantAction, testCredentialsAction, type ActionResult, type TenantFormInput, type TestResult } from "@/lib/actions";
 import { FIELD_LABELS, joinList, validateTenant, type FieldErrors, type TenantValues } from "@/lib/validation";
 import type { Tenant } from "@/lib/tenants";
@@ -16,38 +16,56 @@ import { cn } from "@/lib/utils";
 
 type ServerFailure = Extract<ActionResult, { ok: false }>;
 
-function SectionHead({ label, link }: { label: string; link?: { href: string; text: string } }) {
+function Section({ label, link, children }: { label: string; link?: { href: string; text: string }; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between border-b pb-2">
-      <h3 className="text-2xs font-medium tracking-caps text-subtle-foreground uppercase">{label}</h3>
-      {link && (
-        <a href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary-hover hover:underline">
-          {link.text} <ExternalLink className="size-3" />
-        </a>
-      )}
-    </div>
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold tracking-caps text-muted-foreground uppercase">{label}</h3>
+        {link && (
+          <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary-soft-foreground hover:underline">
+            {link.text} ↗
+          </a>
+        )}
+      </div>
+      {children}
+    </section>
   );
 }
 
-function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex h-[18px] items-center gap-1 rounded-sm bg-muted px-1.5 text-2xs text-subtle-foreground">{children}</span>;
+/** Design: "Field Tag" (Read-only, Write-only). */
+function Tag({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex h-5 items-center gap-1 rounded-full border bg-muted pr-2 pl-1.5 text-xs font-medium text-muted-foreground">
+      <Icon className="size-[11px]" /> {children}
+    </span>
+  );
 }
 
 function Field({
   id, label, tag, hint, error, children,
 }: { id: string; label: string; tag?: React.ReactNode; hint?: string; error?: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-1.5">
-      <div className="flex items-center gap-2">
-        <Label htmlFor={id} className="text-sm font-medium">{label}</Label>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex min-h-4 items-center gap-2">
+        <Label htmlFor={id} className="text-sm leading-4 font-semibold">{label}</Label>
         {tag}
       </div>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="flex items-start gap-1 text-xs text-destructive"><AlertCircle className="mt-0.5 size-3 shrink-0" />{error}</p>
+        <p id={`${id}-error`} role="alert" className="flex items-start gap-1.5 text-xs leading-[1.45] text-destructive-text"><CircleAlert className="mt-px size-3.5 shrink-0" />{error}</p>
       ) : hint ? (
-        <p className="text-xs text-subtle-foreground">{hint}</p>
+        <p className="text-xs leading-[1.45] text-muted-foreground">{hint}</p>
       ) : null}
+    </div>
+  );
+}
+
+/** Input with the design's 16px leading icon. */
+function IconInput({ icon: Icon, className, ...props }: React.ComponentProps<typeof Input> & { icon: React.ElementType }) {
+  return (
+    <div className="relative min-w-0 flex-1">
+      <Icon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input {...props} className={cn("pl-9", className)} />
     </div>
   );
 }
@@ -75,6 +93,7 @@ export function TenantSheet({
   const [discardLabels, setDiscardLabels] = useState<string[]>([]);
   const [saving, startSave] = useTransition();
   const [testing, startTest] = useTransition();
+  const cloudNameRef = useRef<HTMLInputElement>(null);
 
   const clientErrors = validateTenant(values, { editing, initial });
   const serverFieldErrors = (serverError?.fieldErrors ?? {}) as FieldErrors;
@@ -104,7 +123,8 @@ export function TenantSheet({
     setServerError(null);
     setTestResult(null);
   };
-  const blur = (k: keyof TenantValues) => () => setTouched((t) => ({ ...t, [k]: true }));
+  // Empty fields are only flagged after a save or test attempt, so tabbing past one stays quiet.
+  const blur = (k: keyof TenantValues) => () => { if (values[k].trim()) setTouched((t) => ({ ...t, [k]: true })); };
 
   const payload = (): TenantFormInput => ({ ...values, mode: editing ? "edit" : "create" });
 
@@ -115,7 +135,7 @@ export function TenantSheet({
     startSave(async () => {
       const res = await saveTenantAction(payload());
       if (res.ok) {
-        toast.success(res.message ?? "Saved");
+        toast.success(res.message ?? "Saved", editing ? { description: "The Worker picks up new credentials on the next upload." } : undefined);
         close();
       } else {
         setServerError(res);
@@ -129,34 +149,38 @@ export function TenantSheet({
     startTest(async () => setTestResult(await testCredentialsAction(payload())));
   }
 
-  const ctl = "h-touch md:h-control-lg";
-  const inputCls = (k: keyof TenantValues, mono = true) => cn(ctl, "placeholder:text-subtle-foreground/60", mono && "font-mono text-xs", shown(k) && "border-destructive");
+  const ctl = "h-control-mobile md:h-control";
+  const inputCls = (k: keyof TenantValues) =>
+    cn(ctl, "font-mono text-sm placeholder:font-sans placeholder:text-base", shown(k) && "border-destructive focus-visible:ring-destructive");
+  const described = (k: keyof TenantValues) => ({ "aria-invalid": !!shown(k), "aria-describedby": shown(k) ? `${k}-error` : undefined });
   const noun = editing ? "save changes" : "create tenant";
+  const filledCount = (Object.keys(values) as (keyof TenantValues)[]).filter((k) => k !== "companyId" && values[k].trim()).length;
 
+  const dot = <span className="size-2 shrink-0 rounded-full bg-warning" />;
   const footerStatus = saving ? (
-    <span className="flex items-center gap-1.5"><Loader2 className="size-3 animate-spin" /> Saving to Cloudflare KV…</span>
+    <><Loader2 className="size-3.5 animate-spin" /> Saving to Cloudflare KV…</>
   ) : shownCount > 0 ? (
-    <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-warning" /> Unsaved · {shownCount} field{shownCount === 1 ? "" : "s"} need{shownCount === 1 ? "s" : ""} fixing</span>
+    <>{dot} Unsaved · {shownCount} field{shownCount === 1 ? "" : "s"} need{shownCount === 1 ? "s" : ""} fixing</>
   ) : editing && changed.length > 0 ? (
-    <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-warning" /> Unsaved changes: {changedLabels.join(", ")}</span>
+    <>{dot} Unsaved changes</>
   ) : !editing ? (
-    <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-warning" /> Unsaved new tenant</span>
+    <>{dot} Unsaved new tenant</>
   ) : null;
 
   return (
     <>
       <Sheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}>
-        <SheetContent showCloseButton={false} className="w-full gap-0 sm:max-w-[560px]">
-          <SheetHeader className="flex-row items-start justify-between gap-3 border-b px-6 py-4">
-            <div className="min-w-0">
-              <SheetTitle className="text-lg font-semibold">{editing ? `Edit ${tenant.cloudName}` : "Add tenant"}</SheetTitle>
-              <SheetDescription>
-                {editing ? "Changes apply to the Worker within ~60 s of saving." : "Register a company so the Worker can sign its uploads."}
+        <SheetContent showCloseButton={false} initialFocus={editing ? undefined : cloudNameRef} className="gap-0 data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-[560px] sm:rounded-l-overlay sm:data-[side=right]:border-l">
+          <SheetHeader className="flex-row items-start gap-3 border-b pt-3 pr-2 pb-4 pl-4 md:py-4 md:pr-4 md:pl-6">
+            <div className="min-w-0 flex-1 pt-2 md:pt-0">
+              <SheetTitle className="text-xl leading-6 font-semibold tracking-[-0.2px]">{editing ? `Edit ${tenant.cloudName}` : "Add tenant"}</SheetTitle>
+              <SheetDescription className="mt-1 text-sm leading-4">
+                {editing ? "Update credentials or the validation URL. Changes apply to the next upload." : "Register a company so the Worker can sign its uploads."}
               </SheetDescription>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <kbd className="hidden h-5 items-center rounded-sm border bg-muted px-1.5 font-mono text-2xs text-muted-foreground md:inline-flex">Esc</kbd>
-              <Button type="button" variant="ghost" size="icon" onClick={requestClose} aria-label="Close"><X /></Button>
+              <Kbd className="hidden h-5 min-w-4 px-1 md:inline-flex">Esc</Kbd>
+              <Button type="button" variant="ghost" className="size-control-mobile p-0 md:size-control" onClick={requestClose} aria-label="Close"><X className="size-4" /></Button>
             </div>
           </SheetHeader>
 
@@ -165,128 +189,127 @@ export function TenantSheet({
             noValidate
             onSubmit={(e) => { e.preventDefault(); save(); }}
             onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); save(); } }}
-            className="flex flex-1 flex-col gap-7 overflow-y-auto px-6 py-5"
+            className="flex flex-1 flex-col gap-5 overflow-y-auto p-4 md:px-6 md:py-5"
           >
             {serverError && (
-              <div role="alert" className="grid gap-1 rounded-lg border border-destructive bg-destructive-soft p-3">
-                <p className="flex items-center gap-2 text-sm font-medium text-destructive"><AlertCircle className="size-4 shrink-0" />Couldn&apos;t {noun}</p>
-                <p className="pl-6 text-sm text-foreground/90">
-                  {Object.keys(serverFieldErrors).length > 0
-                    ? `The server rejected ${Object.keys(serverFieldErrors).length} field${Object.keys(serverFieldErrors).length === 1 ? "" : "s"}. Nothing was saved; your entries are kept.`
-                    : `${serverError.error} Nothing was saved; your entries are kept.`}
-                </p>
-                {serverError.requestId && (
-                  <p className="pl-6 font-mono text-2xs text-subtle-foreground">save · {serverError.status} · req {serverError.requestId}</p>
-                )}
+              <div role="alert" className="flex gap-2 rounded-control border border-destructive-border bg-destructive-soft p-3">
+                <CircleAlert className="mt-px size-4 shrink-0 text-destructive-text" />
+                <div className="flex min-w-0 flex-col gap-0.5 text-sm leading-4">
+                  <p className="font-semibold text-destructive-text">Couldn&apos;t {noun}.</p>
+                  <p>{Object.keys(serverFieldErrors).length > 0 ? "" : `${serverError.error} `}Nothing was saved; your entries are kept.</p>
+                  {serverError.requestId && (
+                    <p className="mt-1 font-mono text-xs text-muted-foreground">save · {serverError.status} · req {serverError.requestId}</p>
+                  )}
+                </div>
               </div>
             )}
 
-            <section className="grid gap-4">
-              <SectionHead label="Identity" />
-              <Field id="companyId" label="Company ID" tag={editing ? <Tag><Lock className="size-2.5" /> Read-only</Tag> : undefined} error={shown("companyId")}
-                hint={editing ? "Apps send this as company_id when requesting a signature, so it can't change after creation." : "Generated for you. Paste an existing UUID if the app already uses one."}>
+            <Section label="Identity">
+              <Field id="companyId" label="Company ID" tag={editing ? <Tag icon={Lock}>Read-only</Tag> : undefined} error={shown("companyId")}
+                hint={editing ? "Used by your app to call the Worker. It can't change after creation." : "Generated for you. Paste an existing UUID if the app already uses one."}>
                 <div className="flex gap-2">
-                  <Input id="companyId" value={values.companyId} onChange={set("companyId")} onBlur={blur("companyId")} readOnly={editing}
-                    aria-invalid={!!shown("companyId")} aria-describedby={shown("companyId") ? "companyId-error" : undefined}
-                    className={cn(inputCls("companyId"), "flex-1", editing && "bg-muted text-muted-foreground")} />
-                  {editing ? <CopyButton value={values.companyId} label="Copy company ID" toastTitle="Company ID copied" /> : (
-                    <Button type="button" variant="outline" className={ctl} onClick={() => { setValues((v) => ({ ...v, companyId: crypto.randomUUID() })); setServerError(null); }}>Generate UUID</Button>
+                  <IconInput icon={Fingerprint} id="companyId" value={values.companyId} onChange={set("companyId")} onBlur={blur("companyId")} readOnly={editing}
+                    {...described("companyId")} className={cn(inputCls("companyId"), editing && "bg-muted opacity-50")} />
+                  {!editing && (
+                    <Button type="button" variant="outline" className={cn(ctl, "max-md:w-11 max-md:p-0")} aria-label="Generate UUID"
+                      onClick={() => { setValues((v) => ({ ...v, companyId: crypto.randomUUID() })); setServerError(null); }}>
+                      <RefreshCw /> <span className="max-md:hidden">Generate UUID</span>
+                    </Button>
                   )}
                 </div>
               </Field>
-            </section>
+            </Section>
 
-            <section className="grid gap-4">
-              <SectionHead label="Cloudinary credentials" link={{ href: "https://console.cloudinary.com/", text: "Open Cloudinary console" }} />
-              <Field id="cloudName" label="Cloud name" error={shown("cloudName")} hint="Console → Dashboard → Product environment. Also the first part of your res.cloudinary.com URLs.">
-                <Input id="cloudName" value={values.cloudName} onChange={set("cloudName")} onBlur={blur("cloudName")} placeholder="acme-media" autoComplete="off"
-                  aria-invalid={!!shown("cloudName")} aria-describedby={shown("cloudName") ? "cloudName-error" : undefined} className={inputCls("cloudName")} />
+            <Section label="Cloudinary credentials" link={{ href: "https://console.cloudinary.com/", text: "Open Cloudinary console" }}>
+              <Field id="cloudName" label="Cloud name" error={shown("cloudName")} hint="Console → Dashboard → Product environment.">
+                <IconInput ref={cloudNameRef} icon={Cloud} id="cloudName" value={values.cloudName} onChange={set("cloudName")} onBlur={blur("cloudName")} placeholder="acme-media" autoComplete="off"
+                  {...described("cloudName")} className={inputCls("cloudName")} />
               </Field>
               <Field id="apiKey" label="API key" error={shown("apiKey")} hint="Console → Settings → API Keys. A 15-digit number.">
-                <Input id="apiKey" value={values.apiKey} onChange={set("apiKey")} onBlur={blur("apiKey")} placeholder="614839275510942" autoComplete="off" inputMode="numeric"
-                  aria-invalid={!!shown("apiKey")} aria-describedby={shown("apiKey") ? "apiKey-error" : undefined} className={inputCls("apiKey")} />
+                <IconInput icon={KeyRound} id="apiKey" value={values.apiKey} onChange={set("apiKey")} onBlur={blur("apiKey")} placeholder="614839275510942" autoComplete="off" inputMode="numeric"
+                  {...described("apiKey")} className={inputCls("apiKey")} />
               </Field>
-              <Field id="apiSecret" label="API secret" error={shown("apiSecret")} tag={editing ? <Tag>Write-only</Tag> : undefined}
+              <Field id="apiSecret" label="API secret" error={shown("apiSecret")} tag={editing ? <Tag icon={EyeOff}>Write-only</Tag> : undefined}
                 hint={editing && !replacingSecret
-                  ? "The stored secret is never shown. Replace it to rotate; the old one stops working on save."
+                  ? "Stored encrypted. Replace it to rotate; the current secret is never shown."
                   : editing ? "Enter the new secret. The old one stops working on save." : "Visible while you type. Hidden on blur and never shown after saving."}>
                 {replacingSecret ? (
-                  <Input id="apiSecret" type={secretFocused ? "text" : "password"} value={values.apiSecret} onChange={set("apiSecret")}
+                  <IconInput icon={Lock} id="apiSecret" type={secretFocused ? "text" : "password"} value={values.apiSecret} onChange={set("apiSecret")}
                     onFocus={() => setSecretFocused(true)} onBlur={() => { setSecretFocused(false); blur("apiSecret")(); }}
-                    autoComplete="off" spellCheck={false} placeholder="Enter API secret" autoFocus={editing}
-                    aria-invalid={!!shown("apiSecret")} aria-describedby={shown("apiSecret") ? "apiSecret-error" : undefined} className={inputCls("apiSecret")} />
+                    placeholder="Paste the API secret" autoComplete="off" autoFocus={editing}
+                    {...described("apiSecret")} className={inputCls("apiSecret")} />
                 ) : (
                   <div className="flex gap-2">
-                    <Input id="apiSecret" value="••••••••" readOnly className={cn(ctl, "flex-1 bg-muted font-mono text-xs text-muted-foreground")} />
-                    <Button type="button" variant="outline" className={ctl} onClick={() => setReplacingSecret(true)}>Replace secret</Button>
+                    <IconInput icon={Lock} id="apiSecret" value="••••••••" readOnly aria-label="API secret (hidden)" className={cn(ctl, "bg-muted font-mono text-sm opacity-50")} />
+                    <Button type="button" variant="outline" className={ctl} onClick={() => setReplacingSecret(true)}><Pencil /> Replace secret</Button>
                   </div>
                 )}
               </Field>
 
-              <div className="grid gap-2 rounded-lg border p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs text-subtle-foreground">
-                    {attempted && hasClientErrors ? "Fix the highlighted fields to test." : "Uses the values above. Credentials aren't changed."}
-                  </p>
-                  <Button type="button" variant="outline" className="h-control shrink-0" onClick={test} disabled={testing || (attempted && hasClientErrors)}>
-                    {testing && <Loader2 className="animate-spin" />} Test credentials
+              <div className="flex flex-col gap-2 rounded-control border bg-background p-3">
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm leading-4 font-semibold">Test credentials</p>
+                    {!testResult && (
+                      <p className="mt-0.5 text-xs leading-[1.45] text-muted-foreground">
+                        {attempted && hasClientErrors ? "Fix the highlighted fields to test." : "Checks these credentials with Cloudinary. Nothing is saved."}
+                      </p>
+                    )}
+                  </div>
+                  <Button type="button" variant="outline" className={cn(ctl, "shrink-0")} onClick={test} disabled={testing || hasClientErrors}>
+                    {testing ? <Loader2 className="animate-spin" /> : <PlugZap />} {testing ? "Testing…" : testResult ? "Test again" : "Test"}
                   </Button>
                 </div>
                 {testResult && (
-                  <div role="status" className={cn("flex items-start gap-2 rounded-md border p-3",
-                    testResult.ok ? "border-success bg-success-soft" : "border-destructive bg-destructive-soft")}>
-                    {testResult.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />}
-                    <div className="grid gap-0.5">
-                      <p className={cn("text-sm font-medium", testResult.ok ? "text-success" : "text-destructive")}>
+                  <div role="status" className={cn("flex gap-2 rounded-control px-3 py-2", testResult.ok ? "bg-success-soft" : "bg-destructive-soft")}>
+                    {testResult.ok ? <CircleCheck className="mt-px size-4 shrink-0 text-success-text" /> : <CircleX className="mt-px size-4 shrink-0 text-destructive-text" />}
+                    <div className="flex min-w-0 flex-col gap-0.5 text-sm leading-4">
+                      <p className={cn("font-semibold", testResult.ok ? "text-success-text" : "text-destructive-text")}>
                         {testResult.ok ? "Credentials work" : testResult.title}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {testResult.ok ? `Cloudinary accepted the key and secret for ${testResult.cloudName} · ${testResult.ms} ms` : testResult.body}
-                      </p>
+                      <p>{testResult.ok ? `Cloudinary accepted the key and secret for ${testResult.cloudName} · ${testResult.ms} ms` : testResult.body}</p>
                     </div>
                   </div>
                 )}
               </div>
-            </section>
+            </Section>
 
-            <section className="grid gap-4">
-              <SectionHead label="Token validation" />
+            <Section label="Token validation">
               <Field id="backendUrl" label="Backend validation URL" error={shown("backendUrl")}
-                hint="Your endpoint. The Worker forwards the user's Authorization header here and signs only if it returns 200.">
-                <Input id="backendUrl" type="url" value={values.backendUrl} onChange={set("backendUrl")} onBlur={blur("backendUrl")} placeholder="https://api.example.com/auth/verify"
-                  aria-invalid={!!shown("backendUrl")} aria-describedby={shown("backendUrl") ? "backendUrl-error" : undefined} className={inputCls("backendUrl")} />
+                hint="Your endpoint. The Worker forwards the user’s Authorization header here and signs only if it returns 200.">
+                <IconInput icon={Link2} id="backendUrl" type="url" value={values.backendUrl} onChange={set("backendUrl")} onBlur={blur("backendUrl")} placeholder="https://api.example.com/auth/verify"
+                  {...described("backendUrl")} className={inputCls("backendUrl")} />
               </Field>
-            </section>
+            </Section>
 
-            <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-              <Database className="mt-0.5 size-3.5 shrink-0" />
+            <p className="flex gap-2 rounded-control border bg-muted px-3 py-2 text-sm leading-[1.45] text-muted-foreground">
+              <Database className="mt-0.5 size-4 shrink-0" />
               Credentials are stored in Cloudflare KV, encrypted at rest. The API secret is never sent to the browser.
             </p>
           </form>
 
-          <div className="flex items-center justify-between gap-3 border-t bg-card px-6 py-3">
-            <p className="min-w-0 text-xs text-subtle-foreground" aria-live="polite">{footerStatus}</p>
-            <div className="flex shrink-0 gap-2">
-              <Button type="button" variant="ghost" className={ctl} onClick={requestClose}>Cancel</Button>
-              <Button type="submit" form="tenant-form" className={cn(ctl, "px-3.5")} disabled={saving || (editing && !dirty)}>
-                {saving && <Loader2 className="animate-spin" />}{saving ? "Saving…" : editing ? "Save changes" : "Create tenant"}
-              </Button>
-            </div>
+          <div className="flex flex-col gap-2 border-t bg-card px-4 pt-3 pb-6 md:flex-row md:items-center md:px-6 md:py-3">
+            <p className="flex min-w-0 flex-1 items-center gap-2 text-sm leading-4 text-muted-foreground" aria-live="polite">{footerStatus}</p>
+            <Button type="submit" form="tenant-form" className={cn(ctl, "md:order-last")} disabled={saving || (editing && !dirty)}>
+              {saving && <Loader2 className="animate-spin" />}{saving ? "Saving…" : editing ? "Save changes" : "Create tenant"}
+            </Button>
+            <Button type="button" variant="ghost" className={ctl} onClick={requestClose}>Cancel</Button>
           </div>
         </SheetContent>
       </Sheet>
 
       <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
-        <AlertDialogContent className="sm:max-w-[400px]">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-            <AlertDialogDescription>
+        <AlertDialogContent className="gap-0 overflow-hidden p-0 data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-[400px]">
+          <div className="flex flex-col gap-2 p-6">
+            <div className="mb-1 grid size-9 place-items-center rounded-full bg-warning-soft"><TriangleAlert className="size-[18px] text-warning-text" /></div>
+            <AlertDialogTitle className="text-md leading-tight font-semibold">Discard unsaved changes?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base leading-normal text-muted-foreground">
               {editing
-                ? `You changed ${joinList(discardLabels)}. Closing now loses those edits; the saved tenant stays as it was.`
-                : `You've started a new tenant (${joinList(discardLabels)}). Closing now loses what you entered.`}
+                ? `You changed ${joinList(discardLabels)}. Discarding keeps the saved tenant as it was and closes the sheet.`
+                : `You've filled in ${filledCount || discardLabels.length} field${(filledCount || discardLabels.length) === 1 ? "" : "s"} for this new tenant. Discarding clears them and closes the sheet.`}
             </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
+          </div>
+          <AlertDialogFooter className="mx-0 mb-0 rounded-none bg-transparent px-6 py-4">
             <AlertDialogCancel>Keep editing</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => { setDiscardOpen(false); close(); }}>Discard</AlertDialogAction>
           </AlertDialogFooter>

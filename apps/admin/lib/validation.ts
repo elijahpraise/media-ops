@@ -18,13 +18,13 @@ export function validateTenant(v: TenantValues, opts: { editing: boolean; initia
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(v.companyId.trim())) e.companyId = "Letters, numbers, - and _ only. Generate a UUID if unsure.";
   }
   const cloud = v.cloudName.trim();
-  if (!cloud) e.cloudName = "Required.";
+  if (!cloud) e.cloudName = "Enter the cloud name from your Cloudinary dashboard.";
   else if (cloud !== opts.initial.cloudName && !/^[a-z0-9-]+$/.test(cloud)) e.cloudName = "Use lowercase letters, numbers and hyphens, e.g. acme-media.";
-  if (!v.apiKey.trim()) e.apiKey = "Required.";
-  if (!opts.editing && !v.apiSecret.trim()) e.apiSecret = "Required.";
+  const key = v.apiKey.trim();
+  if (!key || (key !== opts.initial.apiKey && !/^\d{15}$/.test(key))) e.apiKey = "API key must be a 15-digit number.";
+  if (!opts.editing && !v.apiSecret.trim()) e.apiSecret = "Enter the API secret.";
   const url = v.backendUrl.trim();
-  if (!url) e.backendUrl = "Required.";
-  else if (!url.startsWith("https://")) e.backendUrl = "Must start with https://";
+  if (!url || !url.startsWith("https://")) e.backendUrl = "Use an https:// URL.";
   else {
     try { new URL(url); } catch { e.backendUrl = "Enter a full URL, e.g. https://api.example.com/auth/verify"; }
   }
